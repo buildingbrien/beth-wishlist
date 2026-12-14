@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Beth's Christmas List</title>
+<style>
+  :root{
+    --bg:#FAF6EF; --card:#FFFFFF; --ink:#191817; --muted:#6B6660;
+    --accent:#14B8A6; --accent-dark:#0F766E; --border:#E7DFD3;
+    --bought-bg:#F1EDE4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.45; padding:20px 16px 48px;}
+  .wrap{max-width:640px; margin:0 auto;}
+  header{text-align:center; padding:16px 0 8px;}
+  header h1{font-size:28px; font-weight:800; letter-spacing:-0.02em;}
+  header p{color:var(--muted); font-size:15px; margin-top:8px;}
+  header .howto{background:#FFF; border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-top:14px; font-size:14px; color:var(--ink); text-align:left;}
+  h2{font-size:19px; font-weight:800; margin:28px 0 4px;}
+  .sub{color:var(--muted); font-size:13.5px; margin-bottom:10px;}
+  .item{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; transition:opacity .2s;}
+  .item .name{font-size:16.5px; font-weight:700;}
+  .item .price{color:var(--accent-dark); font-weight:700; font-size:14.5px; margin-top:2px;}
+  .item .note{color:var(--muted); font-size:13.5px; margin-top:4px;}
+  .row{display:flex; gap:8px; margin-top:12px;}
+  a.buy, button.mark{flex:1; text-align:center; padding:11px 10px; border-radius:10px; font-size:15px; font-weight:700; text-decoration:none; cursor:pointer; border:1px solid transparent;}
+  a.buy{background:var(--accent); color:#fff;}
+  button.mark{background:#fff; color:var(--accent-dark); border-color:var(--accent);}
+  .item.bought{background:var(--bought-bg); opacity:.75;}
+  .item.bought .name{text-decoration:line-through;}
+  .item.bought .price{text-decoration:line-through;}
+  .badge{display:none; font-size:11px; font-weight:800; letter-spacing:.06em; color:#fff; background:var(--accent-dark); border-radius:6px; padding:2px 7px; margin-left:8px; vertical-align:middle;}
+  .item.bought .badge{display:inline-block;}
+  .item.bought button.mark{background:transparent; color:var(--muted); border-color:var(--border);}
+  footer{text-align:center; color:var(--muted); font-size:13px; margin-top:32px;}
+  #status{text-align:center; color:var(--muted); font-size:12.5px; margin-top:10px; min-height:16px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎄 Beth's Christmas List</h1>
+    <p>Gift ideas for Beth, in her own words first.</p>
+    <div class="howto"><strong>How this works:</strong> tap <strong>Buy</strong> to shop an item. Once you've bought it, come back and tap <strong>Mark as bought</strong> — it crosses off for everyone, so nobody doubles up. Changed your mind? Tap <strong>Undo</strong>.</div>
+    <div id="status"></div>
+  </header>
+
+  <h2>From Beth's own list</h2>
+  <div class="sub">Everything here is something Beth specifically asked for.</div>
+  <div id="beth"></div>
+
+  <h2>More ideas</h2>
+  <div class="sub">Extra directions Brien suggested — all very Beth.</div>
+  <div id="ideas"></div>
+
+  <footer>Put together by Brien — happy shopping 🎁</footer>
+</div>
+
+<script>
+const SUPABASE_URL = "https://yttellfasepqalnqzqfz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_zqgb2XsxM_w1GgiO8lZ1dQ_NK08LxSY";
+
+const ITEMS = [
+  // ---- From Beth's own list ----
+  {id:"lana-honeymoon", s:"beth", name:"Lana Del Rey — Honeymoon (vinyl LP)", price:"$42.99 at Barnes & Noble", note:"From her 'every Lana album on vinyl, PLEASE' — this one is still missing from her shelf.", url:"https://www.barnesandnoble.com/w/honeymoon-lana-del-rey/29142224?ean=0602547507686"},
+  {id:"lana-oceanblvd", s:"beth", name:"Lana Del Rey — Did You Know That There's a Tunnel Under Ocean Blvd (vinyl LP)", price:"$35.99 at Barnes & Noble", note:"Also still missing from her collection.", url:"https://www.barnesandnoble.com/w/did-you-know-that-theres-a-tunnel-under-ocean-blvd-lana-del-rey/39183849"},
+  {id:"lana-more", s:"beth", name:"More Lana vinyl — Lust for Life, Blue Banisters, Paradise", price:"~$35 each", note:"She asked for every album. She already owns Born To Die, Ultraviolence, Chemtrails Over the Country Club and Norman Fucking Rockwell!.", url:"https://www.barnesandnoble.com/s/lana%20del%20rey%20vinyl"},
+  {id:"omnichord", s:"beth", name:"Omnichord", price:"Vintage ~$300–600 on eBay · new OM-108 is $830", note:"A vintage Suzuki Omnichord (OM-27 or OM-84) in working condition is the classic gift; the link is the new OM-108 at Sweetwater.", url:"https://www.sweetwater.com/store/detail/OM108U--suzuki-om-108-omnichord"},
+  {id:"quince", s:"beth", name:"Quince lab-grown diamond tennis bracelet", price:"From $1,400", note:"14k gold, 2ctw — the exact one on her list.", url:"https://www.quince.com/women/14k-gold-lab-grown-diamond-tennis-bracelet---2ctw"},
+  {id:"longines", s:"beth", name:"Longines Dolce Vita watch", price:"$1,752 at Jomashop", note:"The big one from her list.", url:"https://www.jomashop.com/longines-watch-l52555717.html"},
+  {id:"sofia-coat", s:"beth", name:"Queens of Archive Sofia coat", price:"~$595", note:"The exact coat she linked.", url:"https://queensofarchive.com/collections/coats-jackets/products/sofia"},
+  {id:"nightgown", s:"beth", name:"100% silk nightgown (Etsy — her pick)", price:"~$136", note:"Custom-made to order — takes about 3 weeks to sew, so it may arrive after Christmas.", url:"https://www.etsy.com/listing/4420475445/100-authentic-silk-nightgown-open-back"},
+  {id:"typology", s:"beth", name:"Typology tinted trio", price:"", note:"The exact set she linked.", url:"https://us.typology.com/products/tinted-trio/"},
+  {id:"serena", s:"beth", name:"Free People Serena strappy sandals — US 10", price:"$128", note:"Her link is preset to her size, US 10.", url:"https://www.freepeople.com/shop/serena-strappy-sandals/?color=001&type=REGULAR&size=US+10&quantity=1"},
+  {id:"ugg", s:"beth", name:"UGG Tasman slippers — western chestnut pattern", price:"$140", note:"Sold out at UGG itself. This shop has sizes 5–9 in stock (the brown colour is called 'Burnt Cedar').", url:"https://www.saintbernard.com/products/ugg-womens-tasman-western-slipper"},
+  {id:"depuffi", s:"beth", name:"Shark Depuffi", price:"$149.99", note:"Out of stock at Shark right now — worth checking back.", url:"https://www.sharkninja.com/shark-depuffi--in-pink/FH220PK.html"},
+  {id:"coucou", s:"beth", name:"Coucou pajamas — organic cotton pointelle", price:"$202 for the set", note:"Sold as separates: the Bateau top ($84) + the Pant ($118). Also covers her matching-pajamas ask — natural fibres only.", url:"https://coucouintimates.com/en-us/products/the-bateau-white"},
+  {id:"balconette", s:"beth", name:"Half-cup balconette bra", price:"", note:"From her list. Coucou is her intimates brand.", url:"https://coucouintimates.com"},
+  {id:"rings", s:"beth", name:"Cool rings", price:"", note:"Her words: 'cool rings.' Etsy is full of them.", url:"https://www.etsy.com/search?q=unique+silver+rings+for+women"},
+  {id:"books", s:"beth", name:"Books", price:"", note:"She reads literary fiction — Sally Rooney, Taylor Jenkins Reid, Bonnie Garmus. A new novel she hasn't read is a safe bet.", url:"https://www.barnesandnoble.com"},
+  {id:"opal-bracelet", s:"beth", name:"Opal birthstone bracelet — Highlight Rituals", price:"", note:"Heads-up: the October (opal) one isn't currently offered — her link lands on the other months. Worth checking back.", url:"https://highlightrituals.com/products/the-october-birthstone-energy-bracelet-opal"},
+  {id:"lipsleek", s:"beth", name:"BRAYE Lip Sleek lip gloss keychain", price:"$13 at Olive Young US", note:"The little gloss-on-a-keychain from her list.", url:"https://us.oliveyoung.com/products/UA61284357"},
+  {id:"magnalite", s:"beth", name:"Vintage Wagner Ware Magnalite cookware", price:"~$150 for a 5-qt Dutch oven", note:"Vintage — eBay is the hunting ground.", url:"https://www.ebay.com/sch/i.html?_nkw=wagner+ware+magnalite+dutch+oven"},
+  {id:"purse-hook", s:"beth", name:"Abalone purse hook — Courtney Kinnare", price:"$55", note:"Sold out right now — the shop expects a restock around Dec 17.", url:"https://courtneykinnare.com/products/abalone-purse-hook"},
+  {id:"mirrors-choker", s:"beth", name:"Mirrors choker in silver — Crafturday", price:"$60", note:"Back in stock in both sizes.", url:"https://crafturday.com/products/mirrors-choker-in-silver"},
+  {id:"lush", s:"beth", name:"Lush massage bar — Deep Sleep", price:"~$16", note:"The exact one she named.", url:"https://www.lush.com/en_us/deep-sleep-massage-bar"},
+
+  // ---- More ideas (Brien's) ----
+  {id:"cat-calendar", s:"ideas", name:"Cat calendar — The Artful Cat 2027", price:"$16.99", note:"Beautiful cat art, one per month.", url:"https://www.booksamillion.com/p/Artful-Cat-Wall-Calendar/Endre-Penovc/9798881607043"},
+  {id:"blind-box", s:"ideas", name:"Blind box — Meow People", price:"$9", note:"Surprise mini cat figurines.", url:"https://www.etsy.com/listing/4632255848/meow-people-blind-box-series"},
+  {id:"opal-crystal", s:"ideas", name:"A larger opal crystal", price:"$37.50", note:"Polished Ethiopian opal specimen — she loves opals (it's her birthstone).", url:"https://www.etsy.com/listing/1856222209/opulent-ethiopian-opal"},
+  {id:"room-art", s:"ideas", name:"Art for their room", price:"16×20 framed is $89", note:"Black-and-white coastal print with a black frame — matches their bedroom wall.", url:"https://www.etsy.com/listing/1692840705/solo-crashing-wave-framed-wall-art"},
+  {id:"cinema-gc", s:"ideas", name:"Williamsburg Cinemas gift card", price:"Any amount", note:"Their neighbourhood movie theatre in Brooklyn.", url:"https://www.hk-cinemas.com/Gift-Cards"},
+  {id:"tacobell-gc", s:"ideas", name:"Taco Bell gift card", price:"Any amount", note:"A joke that will land.", url:"https://www.tacobell.com/gift-cards"},
+  {id:"mini-camera", s:"ideas", name:"A mini instant camera", price:"", note:"The Fujifilm Instax Mini is the classic pick.", url:"https://www.bestbuy.com/site/searchpage.jsp?st=instax+mini+camera"},
+  {id:"pins-magnets", s:"ideas", name:"Cute pins or magnets", price:"", note:"Cats, books and X-Files themes all land with her.", url:"https://www.etsy.com/search?q=cute+enamel+pins"},
+  {id:"socks", s:"ideas", name:"'Double soul' socks", price:"", note:"Fun socks — Brien's pick.", url:"https://www.etsy.com/search?q=fun+novelty+socks+women"},
+  {id:"crafts", s:"ideas", name:"Crafts", price:"", note:"A craft kit or supplies for a cosy project.", url:"https://www.etsy.com/search?q=craft+kit+for+adults"},
+  {id:"gta-merch", s:"ideas", name:"GTA VI merch", price:"", note:"She's excited for GTA VI — Lucia especially. (Brien already got her a Lucia mug.)", url:"https://www.etsy.com/search?q=gta+vi+lucia"},
+  {id:"xfiles", s:"ideas", name:"X-Files merch (Scully)", price:"", note:"Scully is her favourite. (Brien already got her a Scully magnet.)", url:"https://www.etsy.com/search?q=scully+x-files"},
+  {id:"new-book", s:"ideas", name:"A book by a new author", price:"", note:"A literary-fiction discovery she hasn't read yet.", url:"https://www.barnesandnoble.com"},
+  {id:"wine", s:"ideas", name:"A nice bottle of wine", price:"", note:"Ask Brien what she's been enjoying lately.", url:"https://www.wine.com"},
+  {id:"date-night", s:"ideas", name:"A prepaid date night", price:"Any amount", note:"A flexible night-out gift card — movies, dinner, anything.", url:"https://www.hk-cinemas.com/Gift-Cards"},
+  {id:"lana-merch", s:"ideas", name:"Lana Del Rey merch", price:"", note:"Tees, hoodies, posters — beyond the vinyl.", url:"https://www.etsy.com/search?q=lana+del+rey+merch"}
+];
+
+let bought = [];
+const statusEl = document.getElementById('status');
+
+function headers(){
+  return {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json"};
+}
+async function loadState(){
+  try{
+    const r = await fetch(SUPABASE_URL + "/rest/v1/wishlist_state?id=eq.1&select=bought", {headers: headers()});
+    if(!r.ok) throw new Error(r.status);
+    const rows = await r.json();
+    if(rows && rows[0] && Array.isArray(rows[0].bought)){
+      bought = rows[0].bought;
+      render();
+      statusEl.textContent = "";
+    }
+  }catch(e){
+    statusEl.textContent = "Couldn't reach the list keeper — cross-offs may not sync right now.";
+  }
+}
+async function saveState(){
+  // re-read first so two people tapping at once don't clobber each other
+  try{
+    const r = await fetch(SUPABASE_URL + "/rest/v1/wishlist_state?id=eq.1&select=bought", {headers: headers()});
+    if(r.ok){
+      const rows = await r.json();
+      if(rows && rows[0] && Array.isArray(rows[0].bought)){
+        const remote = rows[0].bought;
+        // merge: keep remote, then apply local intent for the toggled item only
+        const local = bought.slice();
+        bought = remote.slice();
+        for(const id of local){ if(!bought.includes(id)) bought.push(id); }
+        for(const id of remote){ if(!local.includes(id) && lastToggle && lastToggle.id === id && !lastToggle.on){ /* handled below */ } }
+        if(lastToggle){
+          if(lastToggle.on && !bought.includes(lastToggle.id)) bought.push(lastToggle.id);
+          if(!lastToggle.on) bought = bought.filter(x => x !== lastToggle.id);
+        }
+      }
+    }
+    await fetch(SUPABASE_URL + "/rest/v1/wishlist_state?id=eq.1", {
+      method: "PATCH",
+      headers: Object.assign(headers(), {"Prefer": "return=minimal"}),
+      body: JSON.stringify({bought: bought})
+    });
+  }catch(e){
+    statusEl.textContent = "That cross-off didn't save — check your connection and tap again.";
+  }
+  render();
+}
+let lastToggle = null;
+
+function render(){
+  for(const section of ["beth","ideas"]){
+    const host = document.getElementById(section);
+    host.innerHTML = "";
+    for(const item of ITEMS.filter(i => i.s === section)){
+      const isBought = bought.includes(item.id);
+      const div = document.createElement('div');
+      div.className = "item" + (isBought ? " bought" : "");
+      div.innerHTML =
+        '<div class="name"></div>' +
+        (item.price ? '<div class="price"></div>' : '') +
+        (item.note ? '<div class="note"></div>' : '') +
+        '<div class="row"><a class="buy" target="_blank" rel="noopener">Buy</a><button class="mark" type="button"></button></div>';
+      div.querySelector('.name').textContent = item.name;
+      const badge = document.createElement('span');
+      badge.className = "badge"; badge.textContent = "BOUGHT";
+      div.querySelector('.name').appendChild(badge);
+      if(item.price) div.querySelector('.price').textContent = item.price;
+      if(item.note) div.querySelector('.note').textContent = item.note;
+      div.querySelector('a.buy').href = item.url;
+      const btn = div.querySelector('button.mark');
+      btn.textContent = isBought ? "Undo" : "Mark as bought";
+      btn.addEventListener('click', async () => {
+        lastToggle = {id: item.id, on: !isBought};
+        if(!isBought){ if(!bought.includes(item.id)) bought.push(item.id); }
+        else { bought = bought.filter(x => x !== item.id); }
+        render();
+        await saveState();
+      });
+      host.appendChild(div);
+    }
+  }
+}
+
+render();
+loadState();
+setInterval(loadState, 15000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) loadState(); });
+</script>
+</body>
+</html>
